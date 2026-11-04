@@ -21,6 +21,7 @@ import { flushQueuedStats } from "./counters.js";
 import { getCharacter, snapshotGearAndInventory, tryCompleteQuest, addQuestProgress } from "./characterRecord.js";
 import { despawnCharacter, markKnockedOut, KNOCKOUT_MS } from "./manifest.js";
 import { serializeGear, serializeInventory } from "./itemSerializer.js";
+import { shouldKnockOut } from "./knockout.js";
 import { QUESTS } from "./quests.js";
 import { emit } from "./events.js";
 import { RULES } from "./rules.js";
@@ -127,7 +128,7 @@ function onEntityHurt(event) {
     let current = 20;
     try { current = event.hurtEntity.getComponent("minecraft:health").currentValue; } catch (e) { return; }
     const owner = hurtPayload.owner;
-    if (current > 0 && current <= RULES.knockoutHp && owner && !knockingOut.has(hurt.characterId)) {
+    if (shouldKnockOut({ hp: current, knockoutHp: RULES.knockoutHp, ownerOnline: owner, alreadyScheduled: knockingOut.has(hurt.characterId) })) {
         knockingOut.add(hurt.characterId); // further hits before the deferred despawn lands mustn't re-trigger
         markKnockedOut(hurt.characterId);
         emit("knockedOut", { owner, ownerId: hurt.ownerId, characterId: hurt.characterId });
