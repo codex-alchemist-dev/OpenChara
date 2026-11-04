@@ -75,7 +75,7 @@ export { openContainer, closeContainer, isContainerOpen, markerItem, giveBack } 
 export { openBag } from "./ui/bag.js";
 export {
     enterRts, exitRts, isInRts, getRtsInfo, registerRtsExitHook,
-    rtsSelectSquad, rtsSelectUse, rtsNextFormation, rtsMove, rtsAttack, rtsSurround, rtsSummonHere, registerRtsActionFx,
+    rtsSelectSquad, rtsSelectUse, rtsSelectPress, rtsSelectRelease, rtsNextFormation, rtsMove, rtsAttack, rtsSurround, rtsSummonHere, registerRtsActionFx,
 } from "./ui/rts.js";
 export { rtsHudValues, setRtsHudScreen, getRtsHudScreen } from "./ui/camera/rtsHud.js";
 export {

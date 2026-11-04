@@ -5,14 +5,18 @@
 // Box select: the select item is used once to drop corner A (the live rectangle then follows the cursor and the
 // hover preview shows what a commit would add), used again to commit the rectangle into the selection.
 
+// A press-and-hold that moves less than this (screen fraction) is a tap, not a box.
+export const DRAG_MIN = 0.02;
+
 export function createSelection() {
-    return { charIds: new Set(), squadIds: new Set(), cornerA: null };
+    return { charIds: new Set(), squadIds: new Set(), cornerA: null, drag: null };
 }
 
 export function clearSelection(sel) {
     sel.charIds.clear();
     sel.squadIds.clear();
     sel.cornerA = null;
+    sel.drag = null;
 }
 
 export const isEmpty = sel => sel.charIds.size === 0 && sel.squadIds.size === 0;
@@ -46,9 +50,35 @@ export function useSelect(sel, cursor, candidates, { additive = true } = {}) {
     sel.cornerA = null;
     const rect = { u0: Math.min(a.u, b.u), v0: Math.min(a.v, b.v), u1: Math.max(a.u, b.u), v1: Math.max(a.v, b.v) };
     const result = boxQuery(rect, candidates);
+    applyBox(sel, result, additive);
+    return { kind: "box", rect, result };
+}
+
+function applyBox(sel, result, additive) {
     if (!additive) { sel.charIds.clear(); sel.squadIds.clear(); }
     for (const id of result.charIds) sel.charIds.add(id);
     for (const q of result.squadsFullyInside) sel.squadIds.add(q);
+}
+
+/** Press-and-hold start: the box is anchored where the cursor is now. */
+export function beginDrag(sel, cursor) {
+    sel.drag = { a: { u: cursor.u, v: cursor.v } };
+}
+
+export const isDragging = sel => Boolean(sel.drag);
+
+/**
+ * Release of a press-and-hold. Returns {kind:"none"} if no drag was active, {kind:"tap"} if it moved less than DRAG_MIN
+ * (the caller should treat it as a click), else {kind:"box", rect, result} with the box added to the selection.
+ */
+export function endDrag(sel, cursor, candidates, { additive = true } = {}) {
+    const a = sel.drag?.a;
+    sel.drag = null;
+    if (!a) return { kind: "none" };
+    if (Math.abs(cursor.u - a.u) < DRAG_MIN && Math.abs(cursor.v - a.v) < DRAG_MIN) return { kind: "tap" };
+    const rect = { u0: Math.min(a.u, cursor.u), v0: Math.min(a.v, cursor.v), u1: Math.max(a.u, cursor.u), v1: Math.max(a.v, cursor.v) };
+    const result = boxQuery(rect, candidates);
+    applyBox(sel, result, additive);
     return { kind: "box", rect, result };
 }
 
@@ -59,10 +89,10 @@ export function toggleCharacter(sel, characterId) {
     return true;
 }
 
-/** Live rectangle between corner A and the cursor, or null if no corner is dropped. */
+/** Live rectangle from the drag start (or corner A) to the cursor, or null if no box is pending. */
 export function pendingRect(sel, cursor) {
-    if (!sel.cornerA) return null;
-    const a = sel.cornerA;
+    const a = sel.drag?.a ?? sel.cornerA;
+    if (!a) return null;
     return { u0: Math.min(a.u, cursor.u), v0: Math.min(a.v, cursor.v), u1: Math.max(a.u, cursor.u), v1: Math.max(a.v, cursor.v) };
 }
 

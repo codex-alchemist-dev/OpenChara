@@ -32,7 +32,7 @@ import { createCameraSession, startCameraSessions, BODY_TYPE as BODY } from "./c
 import { createChunkAnchor } from "./camera/chunkAnchor.js";
 import { panRts, readInputs } from "./camera/cameraRig.js";
 import { DEFAULT_CURSOR_CONFIG as CURSOR_CFG, lookToScreen, screenToRay } from "./camera/screenCursor.js";
-import { createSelection, clearSelection, useSelect, toggleCharacter, pendingRect, boxQuery, resolveMembers, prune, isEmpty } from "./camera/rtsSelection.js";
+import { createSelection, clearSelection, useSelect, beginDrag, endDrag, toggleCharacter, pendingRect, boxQuery, resolveMembers, prune, isEmpty } from "./camera/rtsSelection.js";
 import { fieldedCharacters, projectFielded, squadMemberIds } from "./camera/rtsField.js";
 import { drawCursor, drawSelection, drawHover, drawBox } from "./camera/rtsFx.js";
 import { startCameraSpikes } from "./camera/spikes.js";
@@ -200,6 +200,23 @@ export function rtsSelectUse(player, { clear = false } = {}) {
     const r = useSelect(s.sel, s.uv, projected);
     if (r.kind === "corner") bar(player, "§bCorner set - use Select again to finish the box");
     else bar(player, `§bSelected ${r.result.charIds.length} (${selectionLabel(player, s)})`);
+    return r;
+}
+
+/** Hold-to-box: press (use-start) anchors the box; release (use-stop) commits it. A tap falls back to the two-click path. */
+export function rtsSelectPress(player) {
+    const s = needState(player);
+    beginDrag(s.sel, s.uv);
+    bar(player, "§bRelease to select the box");
+}
+
+export function rtsSelectRelease(player) {
+    const s = needState(player);
+    const projected = projectFielded(player, s.cam, POSE, CURSOR_CFG);
+    const r = endDrag(s.sel, s.uv, projected);
+    if (r.kind === "tap") return rtsSelectUse(player);
+    if (r.kind === "none") return r;
+    bar(player, `§bSelected ${r.result.charIds.length} (${selectionLabel(player, s)})`);
     return r;
 }
 
