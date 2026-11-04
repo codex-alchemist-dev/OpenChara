@@ -28,7 +28,9 @@ for (const [name, cls, re] of cases) {
 }
 
 // the shipped project must pass
-const cw = path.resolve(import.meta.dirname, "../../Claude Waifus/PATCHES");
+// The sibling checkout is "Claude Waifus" on the author's Windows machine and "claude-waifus" in a clone.
+const cwCandidates = ["Claude Waifus", "claude-waifus"].map(n => path.resolve(import.meta.dirname, "../..", n, "PATCHES"));
+const cw = cwCandidates.find(p => fs.existsSync(p)) ?? cwCandidates[0];
 const real = loadContent({ patchesDir: cw });
 assert.ok(Object.keys(real.classes).length >= 2);
 passed++; console.log("ok - every shipped class is inside the launch balance band");
