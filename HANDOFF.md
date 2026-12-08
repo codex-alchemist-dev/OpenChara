@@ -1,4 +1,8 @@
 # Handoff
 
-The full project handoff lives in the OpenRock repo: `docs/HANDOFF.md` (repo map, rules, status, open decisions, next steps).
-Read it before doing any work here.
+Full project handoff and roadmap live in the OpenRock repo:
+
+- `docs/HANDOFF.md`: map, rules, environment, blockers, open decisions
+- `docs/ROADMAP.md`: every feature the owner asked for, with status
+
+Read both before doing any work here.
